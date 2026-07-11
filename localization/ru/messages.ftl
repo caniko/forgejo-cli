@@ -3,6 +3,16 @@ msg-auth-add_key-already_exists = ключ для { $host } уже добавл�
 msg-actions-variable-create-already_exists = переменная уже существует. Добавьте --force, чтобы заменить её.
 msg-actions-variable-create-already_exists_forced = переменная уже существует и будет изменена.
 msg-actions-variable-delete-success = Переменная { $name } была удалена.
+
+msg-actions-jobs-error = failed to list jobs for run (HTTP {$status})
+msg-actions-jobs-unavailable = job details are not available on this Forgejo instance
+msg-actions-logs-jobs-unavailable = job list endpoint not available on this Forgejo instance
+msg-actions-logs-endpoint-unavailable = logs endpoint not available on this Forgejo instance
+msg-actions-logs-fetch-jobs-error = failed to fetch job list (HTTP {$status})
+msg-actions-logs-no-jobs = no jobs found for this run
+msg-actions-logs-error = failed to fetch logs (HTTP {$status})
+msg-actions-logs-empty = (no log output)
+
 msg-org-list-page_number = Страница { $page } из { $total }
 msg-org-view-visibility =
     { $visibility ->

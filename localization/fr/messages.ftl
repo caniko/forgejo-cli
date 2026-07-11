@@ -17,6 +17,16 @@ msg-auth-add_key-already_exists = une clé pour { $host } existe déjà
 msg-actions-variable-create-already_exists = la variable existe déjà, utilisez --force pour la remplacer.
 msg-actions-variable-create-already_exists_forced = la variable existe déjà, mise à jour.
 msg-actions-variable-delete-success = Variable { $name } supprimée.
+
+msg-actions-jobs-error = failed to list jobs for run (HTTP {$status})
+msg-actions-jobs-unavailable = job details are not available on this Forgejo instance
+msg-actions-logs-jobs-unavailable = job list endpoint not available on this Forgejo instance
+msg-actions-logs-endpoint-unavailable = logs endpoint not available on this Forgejo instance
+msg-actions-logs-fetch-jobs-error = failed to fetch job list (HTTP {$status})
+msg-actions-logs-no-jobs = no jobs found for this run
+msg-actions-logs-error = failed to fetch logs (HTTP {$status})
+msg-actions-logs-empty = (no log output)
+
 msg-org-list-no_results = Pas de résultats.
 msg-org-list-page_number = Page { $page } de { $total }
 msg-org-create-invalid_character =

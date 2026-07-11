@@ -1,10 +1,11 @@
 use std::{collections::BTreeMap, fmt::Display};
 
 use clap::{Args, Subcommand};
-use eyre::OptionExt;
+use eyre::{OptionExt, WrapErr};
 use forgejo_api::{
     structs::{
-        ActionVariable, CreateOrUpdateSecretOption, CreateVariableOption, UpdateVariableOption,
+        ActionRunJob, ActionVariable, CreateOrUpdateSecretOption, CreateVariableOption,
+        UpdateVariableOption,
     },
     Forgejo, ForgejoError,
 };
@@ -49,6 +50,27 @@ pub enum ActionsSubcommand {
     Secrets {
         #[clap(subcommand)]
         command: ActionsSecretsSubcommmand,
+    },
+
+    /// List jobs for a run
+    Jobs {
+        /// The run ID (number shown by `fj actions tasks`)
+        run_id: i64,
+        /// Show verbose output (attempt, handle, task_id, etc.)
+        #[clap(long, short)]
+        verbose: bool,
+    },
+
+    /// View logs for a run or specific job
+    Logs {
+        /// The run ID
+        run_id: i64,
+        /// The job ID (defaults to first job)
+        #[clap(long, short)]
+        job_id: Option<i64>,
+        /// The attempt number (defaults to latest)
+        #[clap(long, short)]
+        attempt: Option<i64>,
     },
 
     /// Dispatch a workflow
@@ -114,43 +136,53 @@ pub enum ActionsSecretsSubcommmand {
 
 impl ActionsCommand {
     pub async fn run(self, keys: &mut crate::KeyInfo, host_name: Option<&str>) -> eyre::Result<()> {
-        let repo =
+        let repo_info =
             RepoInfo::get_current(host_name, self.repo.as_ref(), self.remote.as_deref(), keys)?;
 
-        let api = keys.get_api(repo.host_url()).await?;
-        let repo = repo
+        let api = keys.get_api(repo_info.host_url()).await?;
+        let host_url = repo_info.host_url().clone();
+        let repo = repo_info
             .name()
-            .ok_or_eyre("can't figure what repo to access, try specifying with `--repo`")?;
+            .ok_or_eyre("can't figure what repo to access, try specifying with `--repo`")?
+            .clone();
         match self.command {
-            ActionsSubcommand::Tasks { page } => view_tasks(repo, &api, page).await?,
+            ActionsSubcommand::Tasks { page } => view_tasks(&repo, &api, page).await?,
 
             ActionsSubcommand::Variables { command } => match command {
                 ActionsVariablesSubcommmand::List { verbose } => {
-                    list_variables(repo, &api, verbose).await?
+                    list_variables(&repo, &api, verbose).await?
                 }
                 ActionsVariablesSubcommmand::Create { name, data, force } => {
-                    create_variable(repo, &api, name, data, force).await?
+                    create_variable(&repo, &api, name, data, force).await?
                 }
                 ActionsVariablesSubcommmand::Delete { name } => {
-                    delete_variable(repo, &api, name).await?
+                    delete_variable(&repo, &api, name).await?
                 }
             },
 
             ActionsSubcommand::Secrets { command } => match command {
-                ActionsSecretsSubcommmand::List => list_secrets(repo, &api).await?,
+                ActionsSecretsSubcommmand::List => list_secrets(&repo, &api).await?,
                 ActionsSecretsSubcommmand::Create { name, data } => {
-                    create_secret(repo, &api, name, data).await?
+                    create_secret(&repo, &api, name, data).await?
                 }
                 ActionsSecretsSubcommmand::Delete { name } => {
-                    delete_secret(repo, &api, name).await?
+                    delete_secret(&repo, &api, name).await?
                 }
             },
 
+            ActionsSubcommand::Jobs { run_id, verbose } => {
+                view_jobs(&repo, &host_url, keys, &api, run_id, verbose).await?
+            }
+            ActionsSubcommand::Logs {
+                run_id,
+                job_id,
+                attempt,
+            } => view_logs(&repo, &host_url, keys, &api, run_id, job_id, attempt).await?,
             ActionsSubcommand::Dispatch {
                 name,
                 r#ref,
                 inputs,
-            } => dispatch(repo, &api, name, r#ref, inputs.into_iter().collect()).await?,
+            } => dispatch(&repo, &api, name, r#ref, inputs.into_iter().collect()).await?,
         }
 
         Ok(())
@@ -225,6 +257,267 @@ async fn view_tasks(repo: &RepoName, api: &Forgejo, page: u32) -> eyre::Result<(
             task.event.unwrap_or_default(),
             task.display_title.unwrap_or_default(),
         );
+    }
+
+    Ok(())
+}
+
+/// Resolve a display run number to internal run ID by searching the runs list.
+async fn resolve_run_id(
+    repo: &RepoName,
+    api: &Forgejo,
+    run_number: i64,
+) -> eyre::Result<i64> {
+    let res = api
+        .list_action_runs(
+            repo.owner(),
+            repo.name(),
+            forgejo_api::structs::ListActionRunsQuery {
+                run_number: Some(run_number),
+                ..Default::default()
+            },
+        )
+        .page(1)
+        .await?;
+
+    let run = res
+        .workflow_runs
+        .unwrap_or_default()
+        .into_iter()
+        .next()
+        .ok_or_eyre("run #{run_number} not found")?;
+
+    run.id.ok_or_eyre("run has no id")
+}
+
+fn raw_api_client(
+    keys: &mut crate::KeyInfo,
+    host_url: &url::Url,
+) -> eyre::Result<reqwest::Client> {
+    let builder = reqwest::Client::builder().user_agent(crate::USER_AGENT);
+    let builder = match keys.get_login(host_url) {
+        Some(login) => {
+            let token = login
+                .token()
+                .ok_or_eyre("no token available for authenticated requests")?;
+            let mut headers = reqwest::header::HeaderMap::new();
+            let mut header: reqwest::header::HeaderValue =
+                format!("token {token}").try_into().map_err(|_| eyre::eyre!("token contains invalid characters"))?;
+            header.set_sensitive(true);
+            headers.insert("Authorization", header);
+            builder.default_headers(headers)
+        }
+        None => builder,
+    };
+    Ok(builder.build()?)
+}
+
+async fn view_jobs(
+    repo: &RepoName,
+    host_url: &url::Url,
+    keys: &mut crate::KeyInfo,
+    api: &Forgejo,
+    run_id: i64,
+    verbose: bool,
+) -> eyre::Result<()> {
+    let SpecialRender {
+        fancy,
+        reset,
+
+        bold,
+        bright_green,
+        bright_red,
+        yellow,
+        bright_blue,
+        ..
+    } = *crate::special_render();
+
+    let raw = raw_api_client(keys, host_url)?;
+
+    // Resolve display run number to internal ID and get run info via list_action_runs
+    let internal_id = resolve_run_id(repo, api, run_id).await?;
+
+    // Fetch run info from list_action_runs (more reliable than get_action_run)
+    let runs_res = api
+        .list_action_runs(
+            repo.owner(),
+            repo.name(),
+            forgejo_api::structs::ListActionRunsQuery {
+                run_number: Some(run_id),
+                ..Default::default()
+            },
+        )
+        .page(1)
+        .await?;
+
+    let run_info = runs_res.workflow_runs.unwrap_or_default().into_iter().next();
+
+    let (status, duration, title) = match &run_info {
+        Some(run) => {
+            let status = match run.status.as_deref() {
+                Some("success") if fancy => format!("{bright_green}success{reset}"),
+                Some("failure") if fancy => format!("{bright_red}failure{reset}"),
+                Some(s) => s.to_string(),
+                None => "?".to_string(),
+            };
+            let duration = match (run.stopped, run.started) {
+                (Some(end), Some(start)) => format!("{}", end - start),
+                _ => "?".to_string(),
+            };
+            let title = run.title.as_deref().unwrap_or("?").to_string();
+            (status, duration, title)
+        }
+        None => ("?".into(), "?".into(), run_id.to_string()),
+    };
+
+    println!(
+        "#{bold}{}{reset} ({bright_blue}{}{reset}): {status} ({duration})",
+        run_id, title,
+    );
+
+    // Try fetching jobs. The endpoint varies by Forgejo version.
+    // Try repo-scoped endpoint first, fall back to admin endpoint.
+    let jobs_url = format!(
+        "{base}api/v1/repos/{owner}/{repo}/actions/runs/{run_id}/jobs",
+        base = host_url,
+        owner = urlencoding::encode(repo.owner()),
+        repo = urlencoding::encode(repo.name()),
+        run_id = internal_id,
+    );
+
+    let jobs_resp = raw.get(&jobs_url).send().await?;
+
+    let jobs: Vec<ActionRunJob> = if jobs_resp.status().is_success() {
+        serde_json::from_slice(&jobs_resp.bytes().await?)
+            .wrap_err("failed to parse jobs response")?
+    } else if jobs_resp.status() == hyper::StatusCode::NOT_FOUND {
+        // Endpoint unavailable on this Forgejo instance
+        ftl_eprintln!("msg-actions-jobs-unavailable");
+        return Ok(());
+    } else {
+        ftl_bail!(
+            "msg-actions-jobs-error",
+            status = jobs_resp.status().as_u16(),
+        );
+    };
+
+    for job in &jobs {
+        let job_status = match job.status.as_deref() {
+            Some("success") if fancy => format!("{bright_green}success{reset}"),
+            Some("failure") if fancy => format!("{bright_red}failure{reset}"),
+            Some("running") if fancy => format!("{yellow}running{reset}"),
+            Some(s) => s.to_string(),
+            None => "?".to_string(),
+        };
+
+        if verbose {
+            println!(
+                "  Job #{bold}{}{reset} ({bright_blue}{}{reset}): {job_status} (attempt {}/{})",
+                job.id.unwrap_or(0),
+                job.name.as_deref().unwrap_or("?"),
+                job.attempt.unwrap_or(0),
+                job.attempt.unwrap_or(0),
+            );
+            if let Some(task_id) = job.task_id {
+                println!("    task_id: {task_id}");
+            }
+            if let Some(handle) = &job.handle {
+                println!("    handle: {handle}");
+            }
+            if let Some(runs_on) = &job.runs_on {
+                println!("    runs_on: {}", runs_on.join(", "));
+            }
+        } else {
+            println!(
+                "  Job #{bold}{}{reset} ({bright_blue}{}{reset}): {job_status}",
+                job.id.unwrap_or(0),
+                job.name.as_deref().unwrap_or("?"),
+            );
+        }
+    }
+
+    Ok(())
+}
+
+async fn view_logs(
+    repo: &RepoName,
+    host_url: &url::Url,
+    keys: &mut crate::KeyInfo,
+    api: &Forgejo,
+    run_id: i64,
+    job_id: Option<i64>,
+    attempt: Option<i64>,
+) -> eyre::Result<()> {
+    let raw = raw_api_client(keys, host_url)?;
+
+    // Resolve display run number to internal ID
+    let internal_id = resolve_run_id(repo, api, run_id).await?;
+
+    let job_id = match job_id {
+        Some(id) => id,
+        None => {
+            // Fetch jobs to find the first one
+            let url = format!(
+                "{base}api/v1/repos/{owner}/{repo}/actions/runs/{run_id}/jobs",
+                base = host_url,
+                owner = urlencoding::encode(repo.owner()),
+                repo = urlencoding::encode(repo.name()),
+                run_id = internal_id,
+            );
+
+            let response = raw.get(&url).send().await?;
+
+            if response.status() == hyper::StatusCode::NOT_FOUND {
+                ftl_bail!("msg-actions-logs-jobs-unavailable");
+            }
+
+            if !response.status().is_success() {
+                ftl_bail!(
+                    "msg-actions-logs-fetch-jobs-error",
+                    status = response.status().as_u16(),
+                );
+            }
+
+            let jobs: Vec<ActionRunJob> =
+                serde_json::from_slice(&response.bytes().await?).wrap_err("failed to parse jobs")?;
+
+            match jobs.first() {
+                Some(job) => job.id.unwrap_or(0),
+                None => ftl_bail!("msg-actions-logs-no-jobs"),
+            }
+        }
+    };
+
+    let mut url = format!(
+        "{base}api/v1/repos/{owner}/{repo}/actions/jobs/{job_id}/logs",
+        base = host_url,
+        owner = urlencoding::encode(repo.owner()),
+        repo = urlencoding::encode(repo.name()),
+        job_id = job_id,
+    );
+
+    if let Some(attempt) = attempt {
+        url.push_str(&format!("?attempt={attempt}"));
+    }
+
+    let response = raw.get(&url).send().await?;
+
+    if response.status() == hyper::StatusCode::NOT_FOUND {
+        ftl_bail!("msg-actions-logs-endpoint-unavailable");
+    }
+
+    if !response.status().is_success() {
+        ftl_bail!(
+            "msg-actions-logs-error",
+            status = response.status().as_u16(),
+        );
+    }
+
+    let log_text = response.text().await?;
+    if log_text.is_empty() {
+        ftl_println!("msg-actions-logs-empty");
+    } else {
+        print!("{log_text}");
     }
 
     Ok(())

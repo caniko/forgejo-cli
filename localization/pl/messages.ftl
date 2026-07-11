@@ -29,6 +29,16 @@ msg-actions-dispatch-success =
         [one] 1 wejścia
        *[other] { $n_inputs } wejść
     }.
+
+msg-actions-jobs-error = failed to list jobs for run (HTTP {$status})
+msg-actions-jobs-unavailable = job details are not available on this Forgejo instance
+msg-actions-logs-jobs-unavailable = job list endpoint not available on this Forgejo instance
+msg-actions-logs-endpoint-unavailable = logs endpoint not available on this Forgejo instance
+msg-actions-logs-fetch-jobs-error = failed to fetch job list (HTTP {$status})
+msg-actions-logs-no-jobs = no jobs found for this run
+msg-actions-logs-error = failed to fetch logs (HTTP {$status})
+msg-actions-logs-empty = (no log output)
+
 msg-auth-use_ssh-not-logged-in = nie jesteś zalogowany do { $host }
 -dash =
     { IS_MINIMAL() ->

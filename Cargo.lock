@@ -678,6 +678,7 @@ dependencies = [
  "open",
  "rand",
  "regex",
+ "reqwest",
  "semver",
  "serde",
  "serde-saphyr",
@@ -690,6 +691,7 @@ dependencies = [
  "tokio",
  "unic-langid",
  "url",
+ "urlencoding",
  "uuid",
 ]
 

@@ -15,6 +15,16 @@ msg-auth-list-none = Ei kirjautumisia.
 msg-actions-variable-create-already_exists = muuttuja on jo olemassa, välitä --force korvataksesi sen.
 msg-actions-variable-create-already_exists_forced = muuttuja on jo olemassa, päivitetään.
 msg-actions-variable-delete-success = Muuttuja { $name } poistettu.
+
+msg-actions-jobs-error = failed to list jobs for run (HTTP {$status})
+msg-actions-jobs-unavailable = job details are not available on this Forgejo instance
+msg-actions-logs-jobs-unavailable = job list endpoint not available on this Forgejo instance
+msg-actions-logs-endpoint-unavailable = logs endpoint not available on this Forgejo instance
+msg-actions-logs-fetch-jobs-error = failed to fetch job list (HTTP {$status})
+msg-actions-logs-no-jobs = no jobs found for this run
+msg-actions-logs-error = failed to fetch logs (HTTP {$status})
+msg-actions-logs-empty = (no log output)
+
 msg-org-list-no_results = Ei tuloksia.
 msg-org-list-page_number = Sivu { $page }/{ $total }
 msg-org-view-visibility =

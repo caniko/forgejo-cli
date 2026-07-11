@@ -23,6 +23,16 @@ msg-auth-list-none = Nessun accesso.
 msg-actions-variable-create-already_exists = la variabile esiste già,aggiungi --force per rimpiazzarla.
 msg-actions-variable-create-already_exists_forced = la variabile esiste già,riassegnando.
 msg-actions-variable-delete-success = Variabile { $name } cancellata
+
+msg-actions-jobs-error = failed to list jobs for run (HTTP {$status})
+msg-actions-jobs-unavailable = job details are not available on this Forgejo instance
+msg-actions-logs-jobs-unavailable = job list endpoint not available on this Forgejo instance
+msg-actions-logs-endpoint-unavailable = logs endpoint not available on this Forgejo instance
+msg-actions-logs-fetch-jobs-error = failed to fetch job list (HTTP {$status})
+msg-actions-logs-no-jobs = no jobs found for this run
+msg-actions-logs-error = failed to fetch logs (HTTP {$status})
+msg-actions-logs-empty = (no log output)
+
 msg-org-list-no_results = Nessun risultato.
 msg-org-list-page_number = Pagina { $page } di { $total }
 msg-org-view-member_count =

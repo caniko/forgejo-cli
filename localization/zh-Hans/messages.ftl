@@ -30,6 +30,16 @@ msg-actions-dispatch-success =
         [one] 1 个输入
        *[other] { $n_inputs } 个输入
     }。
+
+msg-actions-jobs-error = failed to list jobs for run (HTTP {$status})
+msg-actions-jobs-unavailable = job details are not available on this Forgejo instance
+msg-actions-logs-jobs-unavailable = job list endpoint not available on this Forgejo instance
+msg-actions-logs-endpoint-unavailable = logs endpoint not available on this Forgejo instance
+msg-actions-logs-fetch-jobs-error = failed to fetch job list (HTTP {$status})
+msg-actions-logs-no-jobs = no jobs found for this run
+msg-actions-logs-error = failed to fetch logs (HTTP {$status})
+msg-actions-logs-empty = (no log output)
+
 msg-org-list-no_results = 无结果。
 msg-org-list-page_number = 第 { $page } 页，共 { $total } 页
 msg-org-view-org_name =

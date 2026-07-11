@@ -34,6 +34,19 @@ msg-actions-variable-create-already_exists_forced = variable already exists, upd
 
 msg-actions-variable-delete-success = Variable {$name} deleted.
 
+msg-actions-jobs-error = failed to list jobs for run (HTTP {$status})
+msg-actions-jobs-unavailable = job details are not available on this Forgejo instance
+msg-actions-logs-jobs-unavailable = job list endpoint not available on this Forgejo instance
+msg-actions-logs-endpoint-unavailable = logs endpoint not available on this Forgejo instance
+
+msg-actions-logs-fetch-jobs-error = failed to fetch job list (HTTP {$status})
+
+msg-actions-logs-no-jobs = no jobs found for this run
+
+msg-actions-logs-error = failed to fetch logs (HTTP {$status})
+
+msg-actions-logs-empty = (no log output)
+
 msg-actions-dispatch-success = Dispatched workflow {$name} in {$ref} with {$n_inputs ->
         [one] 1 input
        *[other] {$n_inputs} inputs

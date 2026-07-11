@@ -20,6 +20,16 @@ msg-auth-list-none = sina kepeken sijelo ala
 msg-actions-variable-create-already_exists = sona ni li lon. sina wile ante e ona la, o kepeken nimi `--force`
 msg-actions-variable-create-already_exists_forced = sona ni li lon. mi ante e ona
 msg-actions-variable-delete-success = sona { $name } li weka
+
+msg-actions-jobs-error = failed to list jobs for run (HTTP {$status})
+msg-actions-jobs-unavailable = job details are not available on this Forgejo instance
+msg-actions-logs-jobs-unavailable = job list endpoint not available on this Forgejo instance
+msg-actions-logs-endpoint-unavailable = logs endpoint not available on this Forgejo instance
+msg-actions-logs-fetch-jobs-error = failed to fetch job list (HTTP {$status})
+msg-actions-logs-no-jobs = no jobs found for this run
+msg-actions-logs-error = failed to fetch logs (HTTP {$status})
+msg-actions-logs-empty = (no log output)
+
 msg-org-list-no_results = alasa ni la kulupu ala li lon
 msg-org-list-page_number = ni li kulupu nanpa { $page }. kulupu { $total } li lon
 msg-org-view-org_name =

@@ -152,6 +152,14 @@ impl LoginInfo {
         Ok(false)
     }
 
+    pub fn token(&self) -> Option<&str> {
+        match self {
+            LoginInfo::Application { token, .. } | LoginInfo::OAuth { token, .. } => {
+                Some(token.as_str())
+            }
+        }
+    }
+
     pub async fn api_for(&self, url: &Url) -> eyre::Result<Forgejo> {
         match self {
             LoginInfo::Application { token, .. } => {
