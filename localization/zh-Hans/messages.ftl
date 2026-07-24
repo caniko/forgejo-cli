@@ -8,7 +8,7 @@ msg-auth-login-oauth_unsupported =
     您安装的 fj 不支持对 { $host_domain } 使用 `login`
 
     请访问 { $applications_url }
-    创建令牌，并使用 `fj auth add-key` 登录
+    创建令牌，并使用 `fj auth add-token` 登录
 msg-auth-login-canceled = 登录已取消
 msg-auth-login-browser_success = 已认证！请关闭此标签页并返回终端。
 msg-auth-login-browser_failure = 认证失败。
@@ -19,8 +19,9 @@ msg-auth-use_ssh-enabled = 现在将默认对 { $host } 使用 SSH
 msg-auth-use_ssh-disabled = 将不再默认对 { $host } 使用 SSH
 msg-auth-use_ssh-already_enabled = 已默认对 { $host } 使用 SSH
 msg-auth-use_ssh-already_disabled = 尚未默认对 { $host } 使用 SSH
-msg-auth-add_key-prompt = 新密钥：
-msg-auth-add_key-already_exists = { $host } 的密钥已存在
+msg-auth-add_token-username-prompt = 用户名：
+msg-auth-add_token-token-prompt = 应用令牌：
+msg-auth-add_token-already_exists = { $host } 的登录信息已存在
 msg-auth-list-none = 无登录记录。
 msg-actions-variable-create-already_exists = 变量已存在，请传递 --force 以替换它。
 msg-actions-variable-create-already_exists_forced = 变量已存在，正在更新。

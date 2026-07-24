@@ -10,7 +10,7 @@ msg-auth-login-oauth_unsupported =
   Your installation of fj doesn't support `login` for {$host_domain}
   
   Please visit {$applications_url}
-  to create a token, and use it to log in with `fj auth add-key`
+  to create a token, and use it to log in with `fj auth add-token`
 msg-auth-login-canceled = Login canceled
 msg-auth-login-browser_success = Authenticated! Close this tab and head back to your terminal.
 msg-auth-login-browser_failure = Failed to authenticate.
@@ -24,8 +24,9 @@ msg-auth-use_ssh-disabled = will no longer use SSH for {$host} by default
 msg-auth-use_ssh-already_enabled = already using SSH for {$host} by default
 msg-auth-use_ssh-already_disabled = already not using SSH for {$host} by default
 
-msg-auth-add_key-prompt = new key: 
-msg-auth-add_key-already_exists = key for {$host} already exists
+msg-auth-add_token-username-prompt = username:
+msg-auth-add_token-token-prompt = application token:
+msg-auth-add_token-already_exists = login for {$host} already exists
 
 msg-auth-list-none = No logins.
 
@@ -694,5 +695,3 @@ msg-version-update_check-behind =
 msg-version-update_check-ahead = You are ahead of the latest published version
 
 msg-wiki-clone-success = Cloned {$repo}'s wiki into {$path}
-
-

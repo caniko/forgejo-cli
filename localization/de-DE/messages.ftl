@@ -8,7 +8,7 @@ msg-auth-login-oauth_unsupported =
     Diese Installation von fj unterstützt `login` für { $host_domain } nicht.
 
     Bitte besuchen Sie { $applications_url },
-    um einen Token zu erstellen und verwenden Sie diesen mit `fj auth add-key`, um sich anzumelden.
+    um einen Token zu erstellen und verwenden Sie diesen mit `fj auth add-token`, um sich anzumelden.
 msg-auth-login-canceled = Login abgebrochen
 msg-auth-login-browser_success = Authentifiziert! Schließen Sie diesen Tab und gehen sie zurück zu Ihrem Terminal.
 msg-auth-login-browser_failure = Authentifikation fehlgeschlagen.
@@ -19,8 +19,9 @@ msg-auth-use_ssh-enabled = SSH wird jetzt standardmäßig für { $host } verwend
 msg-auth-use_ssh-disabled = SSH wird nun standardmäßig für { $host } nicht mehr verwendet.
 msg-auth-use_ssh-already_enabled = SSH wird bereits standardmäßig für { $host } verwendet.
 msg-auth-use_ssh-already_disabled = SSH wird bereits standardmäßig für { $host } nicht verwendet.
-msg-auth-add_key-prompt = neuer Schlüssel:
-msg-auth-add_key-already_exists = Schlüssel für { $host } existiert bereits
+msg-auth-add_token-username-prompt = Benutzername:
+msg-auth-add_token-token-prompt = Anwendungstoken:
+msg-auth-add_token-already_exists = Anmeldung für { $host } existiert bereits
 msg-auth-list-none = Kein Logins.
 msg-actions-variable-create-already_exists = Die Variable existiert bereits. Übergeben Sie --force, um sie zu ersetzen.
 msg-actions-variable-create-already_exists_forced = Variable existiert bereits, aktualisiere...

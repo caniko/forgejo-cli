@@ -105,12 +105,14 @@ impl RepoInfo {
                         if let Some(host_url) = &host_url {
                             let remote = local_repo.find_remote(remote_name_s)?;
                             let url_s = std::str::from_utf8(remote.url_bytes())?;
-                            let url = crate::ssh_url_parse(url_s)?;
-                            let (url, _) = url_strip_repo_name(url)?;
-                            let url = keys.deref_alias(url);
+                            if let Ok(url) = crate::ssh_url_parse(url_s) {
+                                if let Ok((url, _)) = url_strip_repo_name(url) {
+                                    let url = keys.deref_alias(url);
 
-                            if crate::host_name(&url) == crate::host_name(host_url) {
-                                name = Some(remote_name_s.to_owned());
+                                    if crate::host_name(&url) == crate::host_name(host_url) {
+                                        name = Some(remote_name_s.to_owned());
+                                    }
+                                }
                             }
                         } else {
                             name = Some(remote_name_s.to_owned());
@@ -133,8 +135,12 @@ impl RepoInfo {
                             let remote = local_repo.find_remote(remote_name)?;
 
                             if let Ok(url) = remote.url() {
-                                let url = crate::ssh_url_parse(url)?;
-                                let (url, _) = url_strip_repo_name(url)?;
+                                let Ok(url) = crate::ssh_url_parse(url) else {
+                                    continue;
+                                };
+                                let Ok((url, _)) = url_strip_repo_name(url) else {
+                                    continue;
+                                };
                                 let url = keys.deref_alias(url);
                                 if crate::host_name(&url) == crate::host_name(host_url)
                                     && url.path() == host_url.path()

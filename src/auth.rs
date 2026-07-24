@@ -18,14 +18,16 @@ pub enum AuthCommand {
     Logout {
         host: String,
     },
-    /// Add an application token for an instance
+    /// Add an application token for an instance.
     ///
-    /// Use this if `fj auth login` doesn't work
-    AddKey {
-        /// The user that the key is associated with
-        user: String,
-        /// The key to add. If not present, the key will be read in from stdin.
-        key: Option<String>,
+    /// Use this if `fj auth login` doesn't work. Missing values are prompted
+    /// for interactively.
+    #[command(name = "add-token", visible_alias = "add-key")]
+    AddToken {
+        /// The user that the token is associated with.
+        user: Option<String>,
+        /// The application token. If not present, it will be read from stdin.
+        token: Option<String>,
     },
     UseSsh {
         use_ssh: Option<bool>,
@@ -65,27 +67,33 @@ impl AuthCommand {
                     ftl_println!("msg-auth_logout-already_signed_out", host = host);
                 }
             }
-            AuthCommand::AddKey { user, key } => {
+            AuthCommand::AddToken { user, token } => {
                 let repo_info = crate::repo::RepoInfo::get_current(host_name, None, None, keys)?;
                 let host_url = repo_info.host_url();
-                let key = match key {
-                    Some(key) => key,
-                    None => ftl_readline!("msg-auth-add_key-prompt")
+                let user = match user {
+                    Some(user) => user,
+                    None => ftl_readline!("msg-auth-add_token-username-prompt")
                         .await?
                         .trim()
                         .to_string(),
                 };
+                eyre::ensure!(!user.is_empty(), "username cannot be empty");
+                let token = match token {
+                    Some(token) => token,
+                    None => ftl_readline!("msg-auth-add_token-token-prompt")
+                        .await?
+                        .trim()
+                        .to_string(),
+                };
+                eyre::ensure!(!token.is_empty(), "application token cannot be empty");
                 let host = crate::host_name(host_url);
                 if !keys.hosts.contains_key(host) {
-                    let mut login = crate::keys::LoginInfo::Application {
-                        name: user,
-                        token: key,
-                    };
+                    let mut login = crate::keys::LoginInfo::Application { name: user, token };
                     add_ssh_alias(&mut login, host_url, keys).await;
                     keys.hosts.insert(host.to_owned(), login);
                     keys.save().await?;
                 } else {
-                    ftl_eprintln!("msg-auth-add_key-already_exists", host);
+                    ftl_eprintln!("msg-auth-add_token-already_exists", host);
                 }
             }
             AuthCommand::UseSsh { use_ssh } => {
@@ -121,6 +129,25 @@ impl AuthCommand {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::Parser;
+
+    #[test]
+    fn parses_add_token_with_host_only() {
+        let app = crate::App::try_parse_from(["fj", "-H", "codefloe.com", "auth", "add-token"])
+            .expect("add-token should parse without positional credentials");
+
+        assert_eq!(app.host.as_deref(), Some("codefloe.com"));
+    }
+
+    #[test]
+    fn keeps_add_key_as_a_compatibility_alias() {
+        crate::App::try_parse_from(["fj", "auth", "add-key", "can", "token"])
+            .expect("add-key should remain accepted as an alias");
     }
 }
 
